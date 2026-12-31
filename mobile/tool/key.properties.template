@@ -1,0 +1,4 @@
+storeFile=PATH_TO_PRIVATE_KEYSTORE
+storePassword=SET_LOCALLY
+keyAlias=SET_LOCALLY
+keyPassword=SET_LOCALLY

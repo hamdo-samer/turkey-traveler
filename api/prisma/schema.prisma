@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  name               String
+  email              String    @unique
+  preferredLanguage  String    @default("en") @map("preferred_language") @db.VarChar(5)
+  nationality        String    @default("US") @db.VarChar(2)
+  phone              String?
+  passwordHash       String    @map("password_hash")
+  refreshTokenHash   String?   @map("refresh_token_hash")
+  consentedAt        DateTime  @map("consented_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  bookings           Booking[]
+  @@map("users")
+}
+
+model Place {
+  id             String            @id @default(uuid()) @db.Uuid
+  category       String            @db.VarChar(20)
+  city           String            @db.VarChar(50)
+  location       Unsupported("geography(Point,4326)")
+  rating         Decimal?          @db.Decimal(2, 1)
+  priceLevel     Int?              @map("price_level") @db.SmallInt
+  imagesUrls     String[]          @default([]) @map("images_urls")
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  translations   PlaceTranslation[]
+  bookings       Booking[]
+  @@index([city, category], map: "idx_places_city_category")
+  @@map("places")
+}
+
+model PlaceTranslation {
+  id             String   @id @default(uuid()) @db.Uuid
+  placeId        String   @map("place_id") @db.Uuid
+  languageCode   String   @map("language_code") @db.VarChar(5)
+  title          String
+  description    String?
+  historicalInfo String?  @map("historical_info")
+  visitingTips   String?  @map("visiting_tips")
+  place          Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  @@unique([placeId, languageCode])
+  @@map("place_translations")
+}
+
+model Booking {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  placeId      String    @map("place_id") @db.Uuid
+  bookingType  String    @map("booking_type") @db.VarChar(10)
+  checkInDate  DateTime  @map("check_in_date") @db.Date
+  guestsCount  Int       @map("guests_count") @db.SmallInt
+  totalPriceTry Decimal  @map("total_price_try") @db.Decimal(10, 2)
+  status       String    @default("pending") @db.VarChar(12)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user         User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  place        Place     @relation(fields: [placeId], references: [id], onDelete: Restrict)
+  payments     Payment[]
+  @@map("bookings")
+}
+
+model Payment {
+  id              String   @id @default(uuid()) @db.Uuid
+  bookingId       String   @map("booking_id") @db.Uuid
+  provider        String   @default("iyzico") @db.VarChar(10)
+  iyzicoPaymentId String?  @map("iyzico_payment_id")
+  amount          Decimal  @db.Decimal(10, 2)
+  currency        String   @default("TRY") @db.VarChar(3)
+  status          String   @db.VarChar(12)
+  rawResponse     Json?    @map("raw_response")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  booking         Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  @@map("payments")
+}
+
+model EmergencyContact {
+  id                String @id @default(uuid()) @db.Uuid
+  countryCode       String @map("country_code") @db.VarChar(2)
+  countryName       String @map("country_name")
+  city              String @db.VarChar(50)
+  address           String
+  phone             String
+  emergencyNumbers  Json   @map("emergency_numbers")
+  @@map("emergency_contacts")
+}
