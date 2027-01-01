@@ -5,7 +5,9 @@
   "type": "module",
   "description": "Turkey Traveler NestJS API",
   "license": "UNLICENSED",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "build": "nest build",
     "start": "node dist/main.js",
@@ -50,5 +52,13 @@
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },
-  "prisma": { "seed": "tsx prisma/seed.ts" }
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.1"
+    }
+  }
 }
