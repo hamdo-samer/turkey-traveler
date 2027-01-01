@@ -9,7 +9,17 @@ class AiLandmarkService {
       final response = await _dio.post<Map<String,dynamic>>('/ai/landmark', data: {
         'imageBase64': base64Encode(imageBytes), 'language': language, if (latitude != null) 'lat': latitude, if (longitude != null) 'lng': longitude,
       }, options: Options(sendTimeout: const Duration(seconds: 25), receiveTimeout: const Duration(seconds: 35)));
-      return LandmarkResult.fromJson(response.data!);
+      final data = response.data;
+      final nearby = data?['nearby_recommendations'];
+      if (data == null ||
+          data['name'] is! String ||
+          data['historical_summary'] is! String ||
+          data['visiting_tips'] is! String ||
+          nearby is! List ||
+          nearby.any((value) => value is! String)) {
+        throw const FormatException('Invalid landmark data');
+      }
+      return LandmarkResult.fromJson(data);
     } on DioException catch (error) {
       if (error.type == DioExceptionType.connectionTimeout || error.type == DioExceptionType.receiveTimeout) {
         throw const AiLandmarkException('The landmark service timed out. Please try again.');
